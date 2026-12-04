@@ -95,7 +95,7 @@ inline IST nxt()
 
 void bfs(const int &prod_w, const int &from_vert,
     const int &vert_quan, const vector<vector<int>> &routes,
-    vector<vector<int>> &prod_worst_routes)
+    vector<priority_queue<int>> &prod_worst_routes)
 {
   if (from_vert == 0)
     return;
@@ -121,7 +121,7 @@ void bfs(const int &prod_w, const int &from_vert,
   }
 
   int min_route_len = dists[0];
-  prod_worst_routes[prod_w].emplace_back(min_route_len);
+  prod_worst_routes[prod_w].push(min_route_len);
 }
 
 void solve()
@@ -146,8 +146,8 @@ void solve()
     prod_locs[prod_by_verts[vert_id]].emplace_back(vert_id);
   // ranges::for_each(prod_locs, [](const auto &p) { println(p.first, p.second); });
 
-  vector<vector<int>> prod_worst_routes(prod_quan);
-  prod_worst_routes[prod_by_verts[0]] = {0};
+  vector<priority_queue<int>> prod_worst_routes(prod_quan);
+  prod_worst_routes[prod_by_verts[0]].push(0);
   for (const auto &[prod_w, verts] : prod_locs)
   {
     for (const auto &from_vert : verts)
@@ -157,7 +157,7 @@ void solve()
   // println(prod_worst_routes);
   for (auto it = prod_worst_routes.cbegin(); it != prod_worst_routes.cend(); it++)
   {
-    int worst = *ranges::max_element(*it);
+    int worst = it->top();
     if (it != prod_worst_routes.cend() - 1)
     {
       print(worst, "");
