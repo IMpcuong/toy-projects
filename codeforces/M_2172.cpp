@@ -21,11 +21,10 @@ template <typename T_container,
                                                    typename T_container::value_type>::type>
 ostream &operator<<(ostream &os, const T_container &v)
 {
-  os << '{';
   string sep;
   for (const T &x : v)
-    os << sep << x, sep = ", ";
-  return os << '}';
+    os << sep << x, sep = " ";
+  return os;
 }
 
 template <typename... Args>
@@ -93,35 +92,26 @@ inline IST nxt()
   return x;
 }
 
-void bfs(const int &prod_w, const int &from_vert,
-    const int &vert_quan, const vector<vector<int>> &routes,
-    vector<priority_queue<int>> &prod_worst_routes)
+void bfs_to_gauge_dist_from(const int &from_vert,
+    const vector<vector<int>> &routes, vector<int> &dists)
 {
-  if (from_vert == 0)
-    return;
-
   queue<int> order;
   order.push(from_vert);
-
-  vector<int> dists(vert_quan, 0);
   while (!order.empty())
   {
     int cur_vert = order.front();
     order.pop();
     for (const auto &to_vert : routes[cur_vert])
     {
+      if (to_vert == 0)
+        continue;
       if (dists[to_vert] == 0)
       {
         dists[to_vert] = dists[cur_vert] + 1;
-        if (to_vert == 0)
-          break;
         order.push(to_vert);
       }
     }
   }
-
-  int min_route_len = dists[0];
-  prod_worst_routes[prod_w].push(min_route_len);
 }
 
 void solve()
@@ -132,6 +122,11 @@ void solve()
   vector<int> prod_by_verts(vert_quan);
   ranges::generate_n(prod_by_verts.begin(), vert_quan, nxt<int>);
   ranges::for_each(prod_by_verts, [](auto &weight) { return weight--; });
+  if (vert_quan == 1 && route_quan == 0)
+  {
+    println(0);
+    return;
+  }
 
   vector<vector<int>> routes(route_quan);
   for (const auto _ : views::iota(0, route_quan))
@@ -146,25 +141,17 @@ void solve()
     prod_locs[prod_by_verts[vert_id]].emplace_back(vert_id);
   // ranges::for_each(prod_locs, [](const auto &p) { println(p.first, p.second); });
 
-  vector<priority_queue<int>> prod_worst_routes(prod_quan);
-  prod_worst_routes[prod_by_verts[0]].push(0);
-  for (const auto &[prod_w, verts] : prod_locs)
-  {
-    for (const auto &from_vert : verts)
-      bfs(prod_w, from_vert, vert_quan, routes, prod_worst_routes);
-  }
+  vector<int> dists(vert_quan, 0);
+  constexpr int root = 0;
+  dists[root] = 0;
+  bfs_to_gauge_dist_from(root, routes, dists);
+  // println(dists);
 
-  // println(prod_worst_routes);
-  for (auto it = prod_worst_routes.cbegin(); it != prod_worst_routes.cend(); it++)
-  {
-    int worst = it->top();
-    if (it != prod_worst_routes.cend() - 1)
-    {
-      print(worst, "");
-      continue;
-    }
-    println(worst);
-  }
+  vector<int> prod_worst_dists(prod_quan, -1);
+  for (const auto &[prod_w, same_prod_verts] : prod_locs)
+    for (const int &vert_id : same_prod_verts)
+      prod_worst_dists[prod_w] = max(prod_worst_dists[prod_w], dists[vert_id]);
+  println(prod_worst_dists);
 }
 
 int main()
