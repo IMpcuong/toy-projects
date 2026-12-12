@@ -93,53 +93,28 @@ inline IST nxt()
   return x;
 }
 
-struct _freq
-{
-  int v = 0;
-};
-static map<int, _freq> height_freq = {};
-static map<pair<int, int>, int> owned_by = {};
-
-void dfs_to_calc_guild_quan(const int &from_node,
+// Returns: number of layers in from_node's subtree (from_node itself = layer 1).
+int dfs_to_calc_guild_quan(const int &from_node,
     const vector<vector<int>> &adjacents,
-    vector<int> &heights,
-    vector<int> &guild_quans)
+    ll &guild_quan)
 {
-  guild_quans[from_node]++;
-  if (adjacents[from_node].empty())
-    return;
-
-  int cur_height = heights[from_node];
-  int adj_cnt = sza(adjacents[from_node]);
-  if (adj_cnt == 1)
+  int tallest_branch_layers = 0;       // layers in the tallest child subtree
+  int layers_shared_by_2_branches = 0; // layers reached by at least 2 child subtrees
+  for (const int &child : adjacents[from_node])
   {
-    int adj_node = adjacents[from_node].front();
-    heights[adj_node] = cur_height + 1;
-    height_freq[cur_height + 1].v++;
-    dfs_to_calc_guild_quan(adj_node, adjacents, heights, guild_quans);
-  }
-  else
-  {
-    guild_quans[from_node]++;
-    auto cur_height_freq = height_freq;
-    for (const int &adj_node : adjacents[from_node])
+    int branch_layers = dfs_to_calc_guild_quan(child, adjacents, guild_quan);
+    if (branch_layers > tallest_branch_layers)
     {
-      heights[adj_node] = cur_height + 1;
-      height_freq[cur_height + 1].v++;
-      dfs_to_calc_guild_quan(adj_node, adjacents, heights, guild_quans);
+      layers_shared_by_2_branches = tallest_branch_layers;
+      tallest_branch_layers = branch_layers;
     }
-    int cur_f = height_freq[cur_height + 1].v - cur_height_freq[cur_height + 1].v;
-    owned_by[{cur_height + 1, cur_f}] = from_node;
+    else if (branch_layers > layers_shared_by_2_branches)
+      layers_shared_by_2_branches = branch_layers;
+  }
 
-    for (const auto &[h, f] : height_freq)
-    {
-      // println(h, f.v, cur_height_freq[h].v, owned_by[{h, f.v}]);
-      if (h - cur_height == 1 || owned_by[{h, f.v}] != from_node)
-        continue;
-      if (f.v > cur_height_freq[h].v && f.v > 1)
-        guild_quans[from_node]++;
-    }
-  }
+  // Each shared layer spans >= 2 branches, so from_node is its LCA -> new distinct guild.
+  guild_quan += layers_shared_by_2_branches;
+  return 1 + tallest_branch_layers;
 }
 
 void solve()
@@ -154,12 +129,9 @@ void solve()
     adjacents[parents[node]].emplace_back(node);
 
   constexpr int root = 0;
-  vector<int> guild_quans(node_quan, 0);
-  vector<int> heights(node_quan, 0);
-  dfs_to_calc_guild_quan(root, adjacents, heights, guild_quans);
-  // println(">>> h:", heights);
-  println(">>> g:", guild_quans);
-  println(accumulate(all(guild_quans), 0));
+  ll guild_quan = node_quan; // every {v} guild (h = 0)
+  dfs_to_calc_guild_quan(root, adjacents, guild_quan);
+  println(guild_quan);
 }
 
 int main()
@@ -173,7 +145,7 @@ int main()
   cin >> tc;
   for (int t = 1; t <= tc; t++)
   {
-    cout << "Case #" << t << ":\n"; // @Warn: Commenting before submission.
+    // cout << "Case #" << t << ":\n"; // @Warn: Commenting before submission.
     solve();
   }
 }
