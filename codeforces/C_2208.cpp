@@ -62,7 +62,7 @@ void dbg_out(Head H, Tail... T)
 #define ar array
 #define sza(x) ((int)x.size())
 #define all(a) (a).begin(), (a).end()
-#define prec(fixed, k) cout << fixed << setprecision(k) << "\n";
+#define prec(value, k) cout << fixed << setprecision(k) << (value) << "\n";
 #define ceildiv(n, k) (((n) + (k) - 1) / (k))
 
 using ll = long long;
@@ -93,37 +93,35 @@ inline IST nxt()
   return x;
 }
 
-void solve(int tc)
+void solve()
 {
   auto task_quan = nxt<int>();
-  ar<ar<double, 2>, 2> dp = {{
-    {0.0f, 1.0f},
-    {0.0f, 1.0f},
-  }};
-  for (int i = 0; i < task_quan; i++)
+  vector<int> task_scores(task_quan);
+  vector<int> task_difficulty_percents(task_quan);
+  for (int task_idx = 0; task_idx < task_quan; task_idx++)
   {
-    auto score = nxt<double>();
-    auto reduce_p = nxt<double>();
-    if (tc == 32)
-      println(score, reduce_p);
-
-    auto nxt_dp = dp;
-    if (dp[0][0] > dp[1][0])
-      nxt_dp[0] = dp[0];
-    else if (dp[1][0] > dp[0][0])
-      nxt_dp[0] = dp[1];
-    else
-      nxt_dp[0] = (dp[0][1] > dp[1][1]) ? dp[0] : dp[1];
-
-    nxt_dp[1][0] = max(dp[0][0] + score * dp[0][1], dp[1][0] + score * dp[1][1]);
-    nxt_dp[1][1] *= (100.0f - reduce_p);
-    nxt_dp[1][1] /= 100.0f;
-
-    dp = nxt_dp;
+    task_scores[task_idx] = nxt<int>();
+    task_difficulty_percents[task_idx] = nxt<int>();
   }
 
-  auto max_score = max(dp[0][0], dp[1][0]);
-  prec(max_score, 10);
+  //
+  // @Note:
+  //   Backward DP:
+  //     max_score_from_task_onward := max points earnable from tasks [task_idx, task_quan)
+  //                                   when starting them with stamina = 1.
+  //   Points scale linearly with stamina, so with stamina S the same suffix yields S * that value.
+  //
+  ld max_score_from_task_onward = 0.0L; // no tasks left -> no points
+  for (int task_idx = task_quan - 1; task_idx >= 0; task_idx--)
+  {
+    ld stamina_kept_ratio = (100 - task_difficulty_percents[task_idx]) / 100.0L;
+    ld score_if_skip_task = max_score_from_task_onward;
+    ld score_if_complete_task = task_scores[task_idx]
+        + stamina_kept_ratio * max_score_from_task_onward;
+    max_score_from_task_onward = max(score_if_skip_task, score_if_complete_task);
+  }
+
+  prec(max_score_from_task_onward, 10);
 }
 
 int main()
@@ -138,6 +136,6 @@ int main()
   for (int t = 1; t <= tc; t++)
   {
     // cout << "Case #" << t << ": "; // @Warn: Commenting before submission.
-    solve(t);
+    solve();
   }
 }
