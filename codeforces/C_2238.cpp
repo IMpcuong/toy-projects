@@ -93,27 +93,27 @@ inline IST nxt()
   return x;
 }
 
-// Returns: number of layers in from_node's subtree (from_node itself = layer 1).
+// Returns: number of layers in `from_node`'s subtree/branch (`from_node` itself = layer 1).
 int dfs_to_calc_guild_quan(const int &from_node,
     const vector<vector<int>> &adjacents,
     ll &guild_quan)
 {
-  int tallest_branch_layers = 0;       // layers in the tallest child subtree
-  int layers_shared_by_2_branches = 0; // layers reached by at least 2 child subtrees
+  int tallest_branch_layers = 0;     // layers in the tallest child subtree
+  int layers_shared_by_branches = 0; // layers reached by at least 2 child subtrees
   for (const int &child : adjacents[from_node])
   {
     int branch_layers = dfs_to_calc_guild_quan(child, adjacents, guild_quan);
     if (branch_layers > tallest_branch_layers)
     {
-      layers_shared_by_2_branches = tallest_branch_layers;
+      layers_shared_by_branches = tallest_branch_layers;
       tallest_branch_layers = branch_layers;
     }
-    else if (branch_layers > layers_shared_by_2_branches)
-      layers_shared_by_2_branches = branch_layers;
+    else if (branch_layers > layers_shared_by_branches)
+      layers_shared_by_branches = branch_layers;
   }
 
-  // Each shared layer spans >= 2 branches, so from_node is its LCA -> new distinct guild.
-  guild_quan += layers_shared_by_2_branches;
+  // Each shared layer spans at least >= 2 branches, so `from_node` is its LCA -> new distinct guild.
+  guild_quan += layers_shared_by_branches;
   return 1 + tallest_branch_layers;
 }
 
